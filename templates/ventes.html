@@ -1,0 +1,257 @@
+{% extends "base.html" %} {% load humanize %} {% block content %}
+<div class="container-fluid py-4" style="background-color: #f8f9fa">
+  {% if messages %} {% for message in messages %}
+  <div
+    class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show border-0 shadow-sm mb-4"
+    role="alert"
+    style="border-radius: 15px"
+  >
+    {{ message }}
+    <button
+      type="button"
+      class="btn-close"
+      data-bs-dismiss="alert"
+      aria-label="Close"
+    ></button>
+  </div>
+  {% endfor %} {% endif %}
+
+  <div class="mb-4 px-2 d-flex justify-content-between align-items-center">
+    <div>
+      <h1 class="fw-bold mb-0" style="color: #212529">Registre des Ventes</h1>
+      <p class="text-muted">
+        Suivi du chiffre d'affaires et déstockage des bandes
+      </p>
+    </div>
+    <button
+      class="btn btn-success px-4 py-2 fw-bold d-flex align-items-center shadow-sm"
+      data-bs-toggle="modal"
+      data-bs-target="#modalVente"
+      style="border-radius: 12px; background-color: #198754; border: none"
+    >
+      <span class="fs-4 me-2">+</span> Nouvelle Vente
+    </button>
+  </div>
+
+  <div class="row g-3 mb-4 text-center">
+    <div class="col-md-4">
+      <div
+        class="card border-0 shadow-sm pt-3 pb-2"
+        style="border-radius: 20px; border-top: 5px solid #198754 !important"
+      >
+        <div class="card-body">
+          <p class="text-muted small mb-1 fw-bold text-uppercase">
+            Chiffre d'affaires
+          </p>
+          <h2 class="fw-bold mb-0">
+            {{ ca_total|intcomma }} <span class="h5 text-success">FCFA</span>
+          </h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div
+        class="card border-0 shadow-sm pt-3 pb-2"
+        style="border-radius: 20px; border-top: 5px solid #212529 !important"
+      >
+        <div class="card-body">
+          <p class="text-muted small mb-1 fw-bold text-uppercase">
+            Poulets vendus
+          </p>
+          <h2 class="fw-bold mb-0">
+            {{ poulets_vendus|intcomma }}
+            <span class="h6 text-muted">têtes</span>
+          </h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div
+        class="card border-0 shadow-sm pt-3 pb-2"
+        style="border-radius: 20px; border-top: 5px solid #ffc107 !important"
+      >
+        <div class="card-body">
+          <p class="text-muted small mb-1 fw-bold text-uppercase">
+            Transactions
+          </p>
+          <h2 class="fw-bold mb-0">{{ nb_transactions }}</h2>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="card border-0 shadow-sm mb-5"
+    style="border-radius: 20px; overflow: hidden"
+  >
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead style="background-color: #212529; color: white">
+          <tr>
+            <th class="py-3 ps-4 border-0">Date</th>
+            <th class="py-3 border-0">Client</th>
+            <th class="py-3 border-0">Bande</th>
+            <th class="py-3 border-0 text-center">Quantité</th>
+            <th class="py-3 border-0">Total</th>
+            <th class="py-3 text-center border-0">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in ventes %}
+          <tr class="bg-white">
+            <td class="ps-4 text-muted">{{ v.date|date:"d/m/Y" }}</td>
+            <td class="fw-bold">{{ v.client.nom }}</td>
+            <td>
+              <span class="badge bg-light text-dark border"
+                >Bande #{{ v.bande.id }}</span
+              >
+            </td>
+            <td class="text-center fw-bold">{{ v.quantite_vendue }}</td>
+            <td class="text-success fw-bold">
+              {{ v.prix_total|intcomma }} FCFA
+            </td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-dark border-0">
+                <i class="bi bi-printer"></i>
+              </button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-5">
+              Aucune vente enregistrée.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm" style="border-radius: 20px">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-4">Analyse des revenus (7 derniers jours)</h5>
+      <div style="height: 300px">
+        <canvas id="ventesChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalVente" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius: 25px; border: none">
+      <div class="modal-header border-0 pt-4 px-4">
+        <h5 class="modal-title fw-bold">Enregistrer une vente</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <form method="POST" id="formVente" action=".">
+        {% csrf_token %}
+        <div class="modal-body p-4">
+          {% if form.errors %}
+          <div class="alert alert-danger small">{{ form.errors }}</div>
+          {% endif %} {{ form.as_p }}
+        </div>
+        <div class="modal-footer border-0 pb-4 px-4">
+          <button
+            type="button"
+            class="btn btn-light px-4"
+            data-bs-dismiss="modal"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="btn btn-success px-4"
+            style="background-color: #198754; border: none; border-radius: 10px"
+          >
+            Confirmer la vente
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // 1. CONFIGURATION DU GRAPHIQUE (Conservation de l'existant)
+    const ctx = document.getElementById('ventesChart');
+    if (ctx) {
+      new Chart(ctx.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: {{ labels_json|safe }},
+          datasets: [{
+            label: 'Revenus (FCFA)',
+            data: {{ data_json|safe }},
+            borderColor: '#198754',
+            backgroundColor: 'rgba(25, 135, 84, 0.1)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    // 2. LOGIQUE DE CALCUL DYNAMIQUE (VERSION ULTRA-ROBUSTE)
+    const prixBandes = {{ prix_bandes_json|safe }};
+
+    // Tentative de récupération des champs (par ID Django standard ou par attribut Name)
+    const selectBande = document.getElementById('id_bande') || document.querySelector('select[name="bande"]');
+    const inputQuantite = document.getElementById('id_quantite_vendue') || document.querySelector('input[name="quantite_vendue"]');
+    const inputPrixTotal = document.getElementById('id_prix_total') || document.querySelector('input[name="prix_total"]');
+
+    function calculerTotal() {
+      console.log("Calcul en cours..."); // Pour vérifier dans la console (F12)
+
+      if (selectBande && inputQuantite && inputPrixTotal) {
+        const idBande = selectBande.value;
+        const quantite = parseFloat(inputQuantite.value) || 0;
+        const prixUnitaire = prixBandes[idBande] || 0;
+
+        const total = Math.round(quantite * prixUnitaire);
+        inputPrixTotal.value = total;
+
+        console.log("Bande ID:", idBande, "Prix Unitaire:", prixUnitaire, "Quantité:", quantite, "Total:", total);
+      } else {
+        console.error("Un des champs est introuvable dans le DOM");
+      }
+    }
+
+    // On attache les écouteurs d'événements
+    if (selectBande && inputQuantite) {
+      // Calculer quand on change de bande
+      selectBande.addEventListener('change', calculerTotal);
+      // Calculer quand on tape la quantité
+      inputQuantite.addEventListener('input', calculerTotal);
+
+      // Mise en forme du champ total
+      if (inputPrixTotal) {
+        inputPrixTotal.readOnly = true;
+        inputPrixTotal.style.backgroundColor = "#f0f2f5";
+        inputPrixTotal.style.fontWeight = "bold";
+        inputPrixTotal.style.color = "#198754";
+      }
+
+      // Calcul initial si les champs sont déjà remplis
+      calculerTotal();
+    }
+
+    // Déverrouillage avant l'envoi pour que Django reçoive la donnée
+    const form = document.getElementById('formVente') || document.querySelector('form');
+    if (form && inputPrixTotal) {
+      form.addEventListener('submit', function() {
+        inputPrixTotal.readOnly = false;
+      });
+    }
+  });
+</script>
+{% endblock %}

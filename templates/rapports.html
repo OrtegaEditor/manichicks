@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h3 mb-0 text-gray-800">Rapport Financier Global</h2>
+        <button class="btn btn-primary btn-sm shadow-sm" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i> Imprimer le rapport
+        </button>
+    </div>
+
+    <div class="row">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Entrées (Ventes)</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_ventes|intcomma }} FCFA</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-cash-stack fs-2 text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Sorties (Total)</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_sorties|intcomma }} FCFA</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-cart-dash fs-2 text-danger"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-md-12 mb-4">
+            <div class="card shadow h-100 py-2 {% if benefice >= 0 %}bg-success{% else %}bg-danger{% endif %} text-white">
+                <div class="card-body">
+                    <div class="row align-items-center text-center">
+                        <div class="col">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1 opacity-75">Bénéfice Net Estimé</div>
+                            <div class="h3 mb-0 font-weight-bold">{{ benefice|intcomma }} FCFA</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">Journal des Flux & Commentaires</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Catégorie</th>
+                                    <th>Montant</th>
+                                    <th>Commentaire</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in dernieres_depenses %}
+                                <tr>
+                                    <td>{{ d.date|date:"d/m/Y" }}</td>
+                                    <td><span class="badge bg-secondary">{{ d.get_categorie_display }}</span></td>
+                                    <td class="text-danger">- {{ d.montant|intcomma }}</td>
+                                    <td class="small text-muted">{{ d.commentaire|default:"---" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center">Aucune dépense enregistrée ce mois-ci.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 text-center">
+                    <h6 class="m-0 font-weight-bold text-primary">Répartition Entrées / Sorties</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="profitChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('profitChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Entrées', 'Sorties'],
+            datasets: [{
+                data: [{{ total_ventes }}, {{ total_sorties }}],
+                backgroundColor: ['#198754', '#dc3545'],
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+</script>
+{% endblock %}

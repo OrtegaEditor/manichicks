@@ -1,0 +1,172 @@
+{% extends 'base.html' %} {% load humanize %} {% block title %}Tableau de bord -
+Manichicks{% endblock %} {% block content %}
+
+<div class="container-fluid py-4">
+  <!-- En-tête avec bienvenue et date -->
+  <div
+    class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4"
+  >
+    <div>
+      <h1 class="h2 mb-1 text-success fw-bold">Tableau de bord</h1>
+      <p class="lead text-muted mb-0">
+        Bienvenue,
+        <strong class="text-dark">{{ request.user.username }}</strong>
+        <span class="badge bg-success ms-2">{{ request.user.role|title }}</span>
+      </p>
+    </div>
+    <small class="text-muted mt-2 mt-md-0">
+      {{ today|date:"d F Y" }} – {{ today|time:"H:i" }}
+    </small>
+  </div>
+
+  <!-- Cartes statistiques principales -->
+  <div class="row g-4 mb-5">
+    <!-- 1. Total des bandes -->
+    <div class="col-6 col-lg-3">
+      <div class="card border-0 shadow h-100 bg-success text-white">
+        <div class="card-body text-center">
+          <i class="bi bi-bird fs-1 mb-3"></i>
+          <h6 class="card-title text-white-75 mb-1">Total Bandes</h6>
+          <h3 class="mb-0 fw-bold">{{ total_bandes|default:"0" }}</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Bandes en cours -->
+    <div class="col-6 col-lg-3">
+      <div class="card border-0 shadow h-100 bg-success text-white">
+        <div class="card-body text-center">
+          <i class="bi bi-play-circle-fill fs-1 mb-3"></i>
+          <h6 class="card-title text-white-75 mb-1">Bandes actives</h6>
+          <h3 class="mb-0 fw-bold">{{ bandes_actives|default:"0" }}</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Poulets actuellement en élevage -->
+    <div class="col-6 col-lg-3">
+      <div class="card border-0 shadow h-100 bg-success text-white">
+        <div class="card-body text-center">
+          <i class="bi bi-feather fs-1 mb-3"></i>
+          <h6 class="card-title text-white-75 mb-1">Poulets en élevage</h6>
+          <h3 class="mb-0 fw-bold">
+            {{ poulets_en_elevage|default:"0"|intcomma }}
+          </h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Ventes du mois (FCFA) -->
+    <div class="col-6 col-lg-3">
+      <div class="card border-0 shadow h-100 bg-dark text-white">
+        <div class="card-body text-center">
+          <i class="bi bi-currency-dollar fs-1 mb-3"></i>
+          <h6 class="card-title text-white-75 mb-1">Ventes du mois</h6>
+          <h3 class="mb-0 fw-bold">
+            {{ ventes_mois|default:"0"|floatformat:0|intcomma }} FCFA
+          </h3>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alertes importantes -->
+  <div class="row g-4 mb-5">
+    {% if stocks_en_alerte > 0 %}
+    <div class="col-12 col-lg-6">
+      <div class="alert alert-warning border-warning shadow-sm" role="alert">
+        <div class="d-flex align-items-center">
+          <i class="bi bi-exclamation-triangle-fill fs-4 me-3 text-warning"></i>
+          <div>
+            <strong>Stock critique !</strong><br />
+            {{ stocks_en_alerte }} produit(s) en dessous du seuil d'alerte.
+            <a href="{% url 'stocks_list' %}" class="alert-link ms-2 fw-bold"
+              >Voir les stocks →</a
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %} {% if mortalite_7j > 0 %}
+    <div class="col-12 col-lg-6">
+      <div class="alert alert-danger border-danger shadow-sm" role="alert">
+        <div class="d-flex align-items-center">
+          <i class="bi bi-bug-fill fs-4 me-3 text-danger"></i>
+          <div>
+            <strong>Mortalité récente</strong><br />
+            {{ mortalite_7j }} poulet(s) décédés sur les 7 derniers jours.
+            <a href="#" class="alert-link ms-2 fw-bold">Détails →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %} {% if not stocks_en_alerte and not mortalite_7j %}
+    <div class="col-12">
+      <div
+        class="alert alert-success border-success shadow-sm text-center"
+        role="alert"
+      >
+        <i class="bi bi-check-circle-fill me-2"></i>
+        Tout semble sous contrôle aujourd'hui. Aucune alerte active.
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Cartes d'actions rapides -->
+  <h5 class="text-muted mb-4 fw-semibold">Actions rapides</h5>
+
+  <div class="row g-4">
+    <!-- Gérer les bandes -->
+    <div class="col-md-4">
+      <div class="card border-0 shadow h-100 bg-success text-white">
+        <div class="card-body d-flex flex-column text-center">
+          <i class="bi bi-bird fs-3 mb-3"></i>
+          <h5 class="card-title">Gérer les bandes</h5>
+          <p class="card-text flex-grow-1 small">
+            Ajout, suivi quotidien, pesées, mortalité, alimentation
+          </p>
+          <a
+            href="{% url 'bandes_list' %}"
+            class="btn btn-outline-light mt-auto"
+            >Accéder</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Ventes & Clients -->
+    <div class="col-md-4">
+      <div class="card border-0 shadow h-100 bg-dark text-white">
+        <div class="card-body d-flex flex-column text-center">
+          <i class="bi bi-cart-check fs-3 mb-3"></i>
+          <h5 class="card-title">Ventes & Clients</h5>
+          <p class="card-text flex-grow-1 small">
+            Enregistrement ventes, gestion clients, factures
+          </p>
+          <a
+            href="{% url 'ventes_list' %}"
+            class="btn btn-outline-light mt-auto"
+            >Accéder</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Rapports -->
+    <div class="col-md-4">
+      <div class="card border-0 shadow h-100 bg-success text-white">
+        <div class="card-body d-flex flex-column text-center">
+          <i class="bi bi-graph-up-arrow fs-3 mb-3"></i>
+          <h5 class="card-title">Rapports & Stats</h5>
+          <p class="card-text flex-grow-1 small">
+            Courbes de croissance, coûts, rendement, bénéfices
+          </p>
+          <a href="#" class="btn btn-outline-light mt-auto">Accéder</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

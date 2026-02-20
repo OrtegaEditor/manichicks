@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Détails Bande #{{ bande.id }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2 text-success fw-bold">Bande #{{ bande.id }}</h1>
+        <a href="{% url 'bandes_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Retour à la liste
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-success text-white fw-bold">Informations</div>
+                <div class="card-body">
+                    <p class="mb-2 text-muted small">STATUT</p>
+                    <span class="badge bg-success mb-3">{{ bande.get_statut_display }}</span>
+                    
+                    <p class="mb-1"><strong>Arrivée :</strong> {{ bande.date_arrivee|date:"d/m/Y" }}</p>
+                    <p class="mb-1"><strong>Effectif :</strong> {{ bande.nb_poulets_init|intcomma }}</p>
+                    <p class="mb-1"><strong>Bâtiment :</strong> {{ bande.batiment|default:"-" }}</p>
+                    <p class="mb-0"><strong>Gamme :</strong> {{ bande.gamme|default:"-" }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="row g-3 mb-4">
+                <div class="col-6">
+                    <div class="card border-0 shadow-sm bg-danger text-white p-3 text-center">
+                        <small>Mortalité</small>
+                        <h2 class="fw-bold mb-0">{{ bande.mortalite_cumulee|default:0 }}</h2>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card border-0 shadow-sm bg-primary text-white p-3 text-center">
+                        <small>Dernier Poids</small>
+                        <h2 class="fw-bold mb-0">
+                            {% if pesees %}
+                                {{ pesees.0.poids_moyen }} kg
+                            {% else %}
+                                -
+                            {% endif %}
+                        </h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">Historique des Pesées</div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Poids Moyen</th>
+                                <th>Gain (g)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pesee in pesees %}
+                            <tr>
+                                <td>{{ pesee.date|date:"d/m/Y" }}</td>
+                                <td>{{ pesee.poids_moyen }} kg</td>
+                                <td>{{ pesee.gain_g|default:"-" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">Aucune pesée enregistrée.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
